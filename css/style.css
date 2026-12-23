@@ -1,0 +1,472 @@
+/*
+ * Giao diện SCADA / Lab Ảo vuông góc - Hệ thống lọc bụi thông minh IoT (MQTT)
+ */
+:root {
+  --bg: #050b14;
+  --bg-grid: rgba(56, 189, 248, 0.04);
+  --panel: #0a1526;
+  --panel-2: #0d1b30;
+  --tile: #07101e;
+  --bd: #1d3557;
+  --bd-hi: #2b4c7e;
+  --tx: #e2e8f0;
+  --mut: #8aa0bd;
+  --cyan: #38bdf8;
+  --blue: #0284c7;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+  --mono: Consolas, "Courier New", monospace;
+}
+
+* { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--tx);
+  font-size: 13px;
+}
+
+/* Thanh điều hướng trên cùng */
+.topbar {
+  background: #040912;
+  border-bottom: 1px solid var(--bd);
+  padding: 8px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.brand-icon {
+  width: 26px;
+  height: 22px;
+  border: 1px solid var(--cyan);
+  background: #082f49;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 2px;
+}
+
+.cfg-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.cfg-strip select, .cfg-strip input {
+  background: #081221;
+  color: #f1f5f9;
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+.student-badge {
+  border: 1px solid #3b4f8c;
+  background: #0f1733;
+  color: #a5b4fc;
+  padding: 4px 10px;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.container { max-width: 1460px; margin: 0 auto; padding: 10px 14px 18px; }
+
+/* Header tiêu đề đề tài & nút tác vụ nhanh */
+.lab-header {
+  background: var(--panel);
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lab-title-wrap { display: flex; align-items: center; gap: 12px; }
+
+.lab-tag {
+  background: #082f49;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  padding: 6px 10px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.lab-title { font-size: 16px; font-weight: 700; color: #f8fafc; margin: 0; }
+.lab-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
+
+.action-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+button {
+  background: #0c1a2e;
+  color: #e2e8f0;
+  border: 1px solid var(--bd-hi);
+  border-radius: 2px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+button:hover { border-color: var(--cyan); background: #122643; }
+.btn-green { background: #064e3b; border-color: #10b981; color: #d1fae5; }
+.btn-green:hover { background: #065f46; }
+.btn-red { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+.btn-red:hover { background: #991b1b; }
+.btn-amber { background: #451a03; border-color: #f59e0b; color: #fef3c7; }
+.btn-amber:hover { background: #78350f; }
+.btn-cyan { background: #075985; border-color: #38bdf8; color: #e0f2fe; }
+.btn-cyan:hover { background: #0369a1; }
+.btn-active { background: #0284c7 !important; border-color: #7dd3fc !important; color: #ffffff !important; }
+
+/* Thanh trạng thái dưới header */
+.status-strip {
+  background: #07101c;
+  border: 1px solid var(--bd);
+  border-top: none;
+  border-radius: 0 0 2px 2px;
+  padding: 6px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.status-pills { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.st-dot { font-weight: 700; }
+
+/* Bố cục 3 cột chính */
+.main-grid {
+  display: grid;
+  grid-template-columns: 315px 1.25fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+  align-items: stretch;
+}
+@media (max-width: 1120px) { .main-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .main-grid { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-head {
+  background: #0d1d34;
+  border-bottom: 1px solid var(--bd);
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.panel-title { font-size: 13px; font-weight: 700; color: #f8fafc; margin-top: 1px; }
+.panel-body { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+/* Cột 1: Mặt máy ESP32 + OLED SSD1306 */
+.device-bezel {
+  background: #141c29;
+  border: 2px solid #334155;
+  border-radius: 2px;
+  padding: 12px;
+}
+
+.device-brand {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.oled-screen {
+  background: #030712;
+  border: 2px solid #475569;
+  border-radius: 2px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  color: #e0f2fe;
+  min-height: 126px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.12);
+}
+
+.oled-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  border-bottom: 1px solid #38bdf8;
+  padding-bottom: 3px;
+  color: #7dd3fc;
+}
+
+.oled-main { font-size: 24px; font-weight: 800; color: #f0f9ff; margin: 6px 0 4px; }
+.oled-bar-wrap { border: 1px solid #7dd3fc; height: 9px; padding: 1px; background: #020617; }
+.oled-bar-fill { height: 100%; background: #38bdf8; width: 0%; transition: width 0.25s; }
+.oled-bot { display: flex; justify-content: space-between; font-size: 11px; color: #bae6fd; margin-top: 6px; }
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.key-btn {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 2px;
+  padding: 9px 4px;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.key-btn:hover { background: #334155; border-color: var(--cyan); }
+
+.pin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-family: var(--mono);
+}
+
+.pin-table td {
+  border: 1px solid var(--bd);
+  padding: 4px 6px;
+  background: var(--tile);
+}
+
+.pin-table td:first-child { color: var(--cyan); font-weight: 700; width: 78px; }
+
+/* Cột 2: Mặt máy buồng lọc HEPA sáng tương phản */
+.hw-faceplate {
+  background: #dbe3ed;
+  border: 2px solid #64748b;
+  border-radius: 2px;
+  padding: 10px 12px;
+  color: #0f172a;
+}
+
+.hw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #94a3b8;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #1e293b;
+}
+
+.chamber-box {
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 2px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+
+.ch-stage {
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  padding: 6px 4px;
+  border-radius: 2px;
+  font-size: 11px;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.ch-stage b { font-size: 11px; color: #0f172a; }
+.ch-stage span { font-size: 10px; color: #475569; margin-top: 2px; }
+
+.fan-rotor {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #0284c7;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.fan-blade { width: 18px; height: 4px; background: #0284c7; position: absolute; }
+.fan-blade.v { transform: rotate(90deg); }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.sim-controls {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #94a3b8;
+}
+
+.sim-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+.sim-presets { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+
+.hw-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #0f172a;
+  border-radius: 2px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hw-btn:hover { background: #0284c7; border-color: #0369a1; }
+
+.ctrl-box {
+  background: var(--tile);
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  padding: 10px;
+}
+
+.ctrl-lbl { font-size: 11px; color: var(--mut); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+.btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; margin: 6px 0; }
+
+/* Cột 3: Khối đo lường thời gian thực (2x3 ô vuông) */
+.mi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.mi-tile {
+  background: var(--tile);
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  padding: 9px 10px;
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mi-tile.c-cyan { border-color: #0e7490; }
+.mi-tile.c-green { border-color: #15803d; }
+.mi-tile.c-amber { border-color: #b45309; }
+.mi-tile.c-blue { border-color: #1d4ed8; }
+.mi-k { font-size: 10px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.mi-v { font-size: 21px; font-weight: 800; font-family: var(--mono); color: #f8fafc; margin: 3px 0; }
+.mi-s { font-size: 11px; color: #94a3b8; }
+
+/* Hàng dưới: Đồ thị & Nhật ký MQTT */
+.bottom-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; }
+@media (max-width: 960px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+canvas {
+  width: 100%;
+  height: 220px;
+  background: #040912;
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  display: block;
+}
+
+.logbox {
+  background: #040912;
+  border: 1px solid var(--bd);
+  border-radius: 2px;
+  padding: 6px 8px;
+  height: 220px;
+  overflow-y: auto;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.log-item {
+  padding: 5px 4px;
+  border-bottom: 1px solid #0f1e36;
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.log-item:last-child { border-bottom: none; }
+.log-time { color: #64748b; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+
+.tag {
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.tag-rx  { background: #082f49; color: #38bdf8; border: 1px solid #0369a1; }
+.tag-tx  { background: #052e16; color: #4ade80; border: 1px solid #15803d; }
+.tag-lwt { background: #2e1065; color: #e879f9; border: 1px solid #7e22ce; }
+.tag-err { background: #450a0a; color: #f87171; border: 1px solid #b91c1c; }
+.tag-sys { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; }
+.log-raw { font-family: var(--mono); font-size: 11px; color: #94a3b8; }

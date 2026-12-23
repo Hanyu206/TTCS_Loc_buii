@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 IoT Lab — Hệ Thống Lọc Bụi Thông Minh (MQTT)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body>
+
+  <!-- THANH TRÊN CÙNG -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-icon">IOT</span>
+      <span>THỰC TẬP CƠ SỞ • HỆ THỐNG LỌC BỤI (MÔ HÌNH THU NHỎ)</span>
+    </div>
+
+    <div class="cfg-strip">
+      <span>Broker WSS:</span>
+      <select id="brokerUrl">
+        <option value="wss://broker.emqx.io:8084/mqtt">wss://broker.emqx.io:8084/mqtt (SSL)</option>
+        <option value="ws://broker.emqx.io:8083/mqtt">ws://broker.emqx.io:8083/mqtt</option>
+      </select>
+      <span>Topic gốc:</span>
+      <input id="topicBase" type="text" value="ictu/dtc245140091/locbui" style="width:195px;" />
+    </div>
+
+    <div class="student-badge">Nguyễn Trung Kiên • TDH-K23A • DTC245140091</div>
+  </div>
+
+  <div class="container">
+    <!-- HEADER TÁC VỤ NHANH -->
+    <div class="lab-header">
+      <div class="lab-title-wrap">
+        <div class="lab-tag">ESP32 MQTT</div>
+        <div>
+          <h1 class="lab-title">Giám Sát &amp; Điều Khiển Hệ Thống Lọc Bụi Từ Xa Qua MQTT Broker</h1>
+          <div class="lab-sub">GP2Y1010AU0F (chia áp Vo/3 → GPIO 34) • Q1 LED (GPIO 25) • Quạt 5015 PWM 100 Hz (Q2 S8050 + Diode 1N5819)</div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="btnSimEsp" class="btn-green" onclick="toggleVirtualEsp()">⚡ Bật ESP32 Ảo (MQTT)</button>
+        <button class="btn-cyan" onclick="connectMqtt()">↻ Kết nối Broker</button>
+        <button id="btnSimFault" class="btn-amber" onclick="cycleVirtualFault()">⚠ Giả lập lỗi: Tắt</button>
+        <button onclick="resetDashboard()">↺ Reset mặc định</button>
+      </div>
+    </div>
+
+    <!-- THANH TRẠNG THÁI -->
+    <div class="status-strip">
+      <div class="status-pills">
+        <span id="brokerPill" class="st-dot" style="color:var(--warn);">● Broker: Đang kết nối...</span>
+        <span id="devPill" class="st-dot" style="color:var(--mut);">● Thiết bị ESP32 (LWT): Chưa rõ</span>
+      </div>
+      <div style="color:var(--mut);">Gợi ý: Bật "ESP32 Ảo" để test ngay luồng MQTT thật qua Internet, hoặc nạp code ESP32 để điều khiển bằng 4G.</div>
+    </div>
+
+    <!-- 3 CỘT CHÍNH -->
+    <div class="main-grid">
+
+      <!-- CỘT 1: MẶT MÁY ESP32 + OLED SSD1306 + 3 NÚT CỨNG -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">ESP32 DEVKIT + OLED 0.96" (0x3C)</div>
+            <div class="panel-title">Màn Hình Hiển Thị &amp; Phím Cứng Tại Chỗ</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="device-bezel">
+            <div class="device-brand">
+              <span>ICTU-DUST-MON</span>
+              <span>I2C D21/D22</span>
+            </div>
+            <div class="oled-screen">
+              <div class="oled-top">
+                <span id="oledNet">MQTT:--</span>
+                <span id="oledMode">MOD:--</span>
+              </div>
+              <div id="oledMain" class="oled-main">-- ug/m3</div>
+              <div class="oled-bar-wrap"><div id="oledBar" class="oled-bar-fill"></div></div>
+              <div class="oled-bot">
+                <span id="oledVo">Vo: -- V</span>
+                <span id="oledFan">QUAT: --%</span>
+              </div>
+            </div>
+
+            <div class="keypad">
+              <button class="key-btn" onclick="pressVirtualKey('MODE')">MODE<br><span style="color:#64748b;font-size:10px;">GPIO 14</span></button>
+              <button class="key-btn" onclick="pressVirtualKey('UP')">▲ TĂNG<br><span style="color:#64748b;font-size:10px;">GPIO 27</span></button>
+              <button class="key-btn" onclick="pressVirtualKey('DOWN')">▼ GIẢM<br><span style="color:#64748b;font-size:10px;">GPIO 33</span></button>
+            </div>
+          </div>
+
+          <table class="pin-table">
+            <tr><td>GPIO 34</td><td>ADC1 ← Vo/3 (R4=20k, R5=10k)</td></tr>
+            <tr><td>GPIO 25</td><td>Q1 NPN kích LED GP2Y (320µs)</td></tr>
+            <tr><td>GPIO 26</td><td>Q2 S8050 PWM 100Hz + 1N5819</td></tr>
+            <tr><td>D21 / D22</td><td>OLED SSD1306 (VCC = 3.3V)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- CỘT 2: BUỒNG LỌC THU NHỎ & ĐIỀU KHIỂN QUẠT -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">MÔ PHỎNG PHẦN CỨNG &amp; MÔI TRƯỜNG BỤI</div>
+            <div class="panel-title">Buồng Lọc HEPA Thu Nhỏ &amp; Điều Khiển MQTT (Topic: .../cmd)</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="hw-faceplate">
+            <div class="hw-head">
+              <span>SƠ ĐỒ LUỒNG KHÍ BUỒNG LỌC KÍN</span>
+              <span id="chamberState">ĐANG CHỜ DỮ LIỆU</span>
+            </div>
+
+            <div class="chamber-box">
+              <div class="ch-stage">
+                <b>CỬA GIÓ VÀO</b>
+                <span id="inletDustTxt">Bụi: -- µg/m³</span>
+              </div>
+              <div class="ch-stage">
+                <b>GP2Y1010AU0F</b>
+                <span>Lấy mẫu 280µs</span>
+              </div>
+              <div class="ch-stage" style="background:#e0f2fe; border-color:#0284c7;">
+                <b>MÀNG HEPA H13</b>
+                <span>Giữ bụi mịn</span>
+              </div>
+              <div class="ch-stage">
+                <div id="fanIcon" class="fan-rotor">
+                  <div class="fan-blade"></div>
+                  <div class="fan-blade v"></div>
+                </div>
+                <b>QUẠT 5015 5V</b>
+                <span id="chamberFanTxt">PWM: --%</span>
+              </div>
+            </div>
+
+            <div class="sim-controls">
+              <div class="sim-row">
+                <span>Bụi môi trường giả lập (dùng khi bật ESP32 Ảo):</span>
+                <span id="simDustLbl" style="font-family:var(--mono); color:#0369a1;">140 µg/m³</span>
+              </div>
+              <input id="simDustSlider" type="range" min="0" max="320" value="140"
+                oninput="vRawDust=+this.value; document.getElementById('simDustLbl').textContent=this.value+' µg/m³'" />
+              <div class="sim-presets">
+                <button class="hw-btn" onclick="setSimDust(22)">Không khí sạch (22)</button>
+                <button class="hw-btn" onclick="setSimDust(80)">Trung bình (80)</button>
+                <button class="hw-btn" onclick="setSimDust(165)">Ô nhiễm cao (165)</button>
+                <button class="hw-btn" onclick="setSimDust(270)">Khói đặc (270)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-lbl">1. Chế độ điều khiển qua MQTT</div>
+            <div class="btn-row">
+              <button id="btnAuto" onclick="sendCmd('AUTO', null)">TỰ ĐỘNG (AUTO • Hysteresis)</button>
+              <button id="btnMan" onclick="sendCmd('MAN', null)">CHỈNH TAY (MAN • PWM)</button>
+            </div>
+
+            <div class="ctrl-lbl" style="margin-top:10px;">
+              2. Đặt tốc độ quạt 5015 (Chế độ Tay): <span id="sliderLbl" style="color:var(--cyan);font-family:var(--mono);">50%</span>
+            </div>
+            <input id="fanSlider" type="range" min="0" max="100" step="5" value="50"
+              oninput="document.getElementById('sliderLbl').textContent=this.value+'%'"
+              onchange="sendCmd('MAN', this.value)" />
+            <div class="btn-row-4">
+              <button onclick="sendCmd('MAN', 0)">TẮT 0%</button>
+              <button onclick="sendCmd('MAN', 45)">ÊM 45%</button>
+              <button onclick="sendCmd('MAN', 70)">VỪA 70%</button>
+              <button onclick="sendCmd('MAN', 100)">MAX 100%</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT 3: KHỐI ĐO LƯỜNG THỜI GIAN THỰC -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">TELEMETRY • ĐO LƯỜNG THỜI GIAN THỰC</div>
+            <div class="panel-title">Thông Số Hệ Thống (MQTT JSON)</div>
+          </div>
+        </div>
+        <div class="panel-body" style="justify-content:space-between;">
+          <div class="mi-grid">
+            <div class="mi-tile c-cyan">
+              <div class="mi-k">Mật độ bụi ước tính</div>
+              <div id="dustVal" class="mi-v" style="color:var(--cyan);">--</div>
+              <div id="airQual" class="mi-s">Chờ bản tin MQTT...</div>
+            </div>
+
+            <div class="mi-tile c-green">
+              <div class="mi-k">Tốc độ quạt 5015 (PWM)</div>
+              <div id="fanVal" class="mi-v" style="color:var(--ok);">--%</div>
+              <div id="kickInfo" class="mi-s">100 Hz • Q2 S8050</div>
+            </div>
+
+            <div class="mi-tile c-blue">
+              <div class="mi-k">Điện áp cảm biến (Vo)</div>
+              <div id="voVal" class="mi-v">-- V</div>
+              <div id="adcVal" class="mi-s">V_ADC (Vo/3): -- V</div>
+            </div>
+
+            <div class="mi-tile c-blue">
+              <div class="mi-k">Chế độ vận hành</div>
+              <div id="modeVal" class="mi-v">--</div>
+              <div id="modeDesc" class="mi-s">AUTO / MAN</div>
+            </div>
+
+            <div class="mi-tile c-amber">
+              <div class="mi-k">Kiểm tra mạch cảm biến</div>
+              <div id="faultVal" class="mi-v" style="font-size:16px;">--</div>
+              <div id="faultInfo" class="mi-s">ADC thô 41..4049</div>
+            </div>
+
+            <div class="mi-tile">
+              <div class="mi-k">Sóng Wi-Fi &amp; LWT</div>
+              <div id="rssiVal" class="mi-v" style="font-size:16px;">--</div>
+              <div id="lwtInfo" class="mi-s">Broker EMQX</div>
+            </div>
+          </div>
+
+          <button class="btn-cyan" style="width:100%; padding:10px;" onclick="exportCsv()">
+            ⬇ Ghi &amp; Tải file nhật ký CSV (<span id="csvCount">0</span> mẫu đo)
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- HÀNG DƯỚI: ĐỒ THỊ & NHẬT KÝ -->
+    <div class="bottom-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">BIỂU ĐỒ ĐÁP ỨNG HỆ THỐNG</div>
+            <div class="panel-title">Đồ Thị Mật Độ Bụi (µg/m³) &amp; PWM Quạt (%)</div>
+          </div>
+          <button style="padding:4px 8px; font-size:11px;" onclick="clearChart()">Xóa đồ thị</button>
+        </div>
+        <div class="panel-body">
+          <canvas id="chart" width="640" height="220"></canvas>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--mut);">
+            <span><span style="color:#38bdf8;">■</span> Mật độ bụi (µg/m³, thang 0–300)</span>
+            <span><span style="color:#22c55e;">■</span> Tốc độ quạt PWM (%, thang 0–100)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">LUỒNG DỮ LIỆU MQTT BROKER</div>
+            <div class="panel-title">Nhật Ký Hoạt Động Thời Gian Thực</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnLogMode" style="padding:4px 8px; font-size:11px;" onclick="toggleLogMode()">Kiểu xem: Dễ đọc (Tiếng Việt)</button>
+            <button style="padding:4px 8px; font-size:11px;" onclick="clearLogs()">Xóa nhật ký</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="logbox" class="logbox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tách JS thành 3 module độc lập (dùng script chuẩn để mở trực tiếp file:/// không lỗi CORS) -->
+  <script src="js/ui-chart.js"></script>
+  <script src="js/mqtt-client.js"></script>
+  <script src="js/virtual-esp32.js"></script>
+</body>
+</html>
